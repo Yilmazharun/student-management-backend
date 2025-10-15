@@ -1,0 +1,39 @@
+package com.project.studentmanagement.controller;
+
+import com.project.studentmanagement.dto.LoginRequest;
+import com.project.studentmanagement.dto.LoginResponse;
+import com.project.studentmanagement.dto.RegisterRequest;
+import com.project.studentmanagement.entity.User;
+import com.project.studentmanagement.service.AuthService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+    
+    private final AuthService authService;
+    
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+        try {
+            LoginResponse response = authService.login(request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    
+    @PostMapping("/register")
+    public ResponseEntity<User> register(@RequestBody RegisterRequest request) {
+        try {
+            User user = authService.register(request);
+            user.setPassword(null); // Don't send password back
+            return ResponseEntity.ok(user);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+}

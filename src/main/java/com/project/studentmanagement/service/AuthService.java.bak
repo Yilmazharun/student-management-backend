@@ -1,0 +1,59 @@
+package com.project.studentmanagement.service;
+
+import com.project.studentmanagement.dto.LoginRequest;
+import com.project.studentmanagement.dto.LoginResponse;
+import com.project.studentmanagement.dto.RegisterRequest;
+import com.project.studentmanagement.entity.Role;
+import com.project.studentmanagement.entity.User;
+import com.project.studentmanagement.repository.UserRepository;
+import com.project.studentmanagement.security.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+    
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    
+    public LoginResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new RuntimeException("Invalid password");
+        }
+        
+        if (!user.getRole().toString().equals(request.getRole())) {
+            throw new RuntimeException("Invalid role");
+        }
+        
+        String token = jwtUtil.generateToken(user.getEmail(), user.getRole().toString());
+        
+        // Don't send password to frontend
+        user.setPassword(null);
+        
+        return new LoginResponse(token, user);
+    }
+    
+    public User register(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("Email already exists");
+        }
+        
+        User user = new User();
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setDateOfBirth(request.getDateOfBirth());
+        user.setRole(Role.STUDENT); // Default role
+        user.setIsActive(true);
+        
+        return userRepository.save(user);
+    }
+}
